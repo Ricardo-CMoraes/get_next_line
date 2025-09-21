@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   get_next_line.c                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: rdcm <rdcm@student.42.fr>                  +#+  +:+       +#+        */
+/*   By: rida-cos <rida-cos@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/08/09 16:39:12 by rida-cos          #+#    #+#             */
-/*   Updated: 2025/09/17 23:57:59 by rdcm             ###   ########.fr       */
+/*   Created: 2025/09/20 12:54:48 by rida-cos          #+#    #+#             */
+/*   Updated: 2025/09/20 18:52:24 by rida-cos         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,46 +22,56 @@ size_t	ft_strlen(const char *str)
 	return (len);
 }
 
-static char	*read_file(char *buffer, int fd)
+void	free_two(char **buf1, char **buf2)
+{
+	if (buf1 && *buf1)
+	{
+		free(*buf1);
+		*buf1 = NULL;
+	}
+	if (buf2 && *buf2)
+	{
+		free(*buf2);
+		*buf2 = NULL;
+	}
+}
+
+char	*read_file(char *buffer, int fd)
 {
 	ssize_t	bytes;
-	char	*temp_buffer;	
-	char	*new_buffer;
+	char	*temp_buf;
+	char	*new_buf;
 
 	bytes = 1;
 	while (!ft_strchr(buffer, '\n') && bytes > 0)
 	{
-		temp_buffer = malloc(BUFFER_SIZE + 1);
-		if (!temp_buffer)
+		temp_buf = malloc(BUFFER_SIZE + 1);
+		if (!temp_buf)
 			return (0);
-		bytes = read(fd, temp_buffer, BUFFER_SIZE);
-		if (bytes <= 0)
+		bytes = read(fd, temp_buf, BUFFER_SIZE);
+		if (bytes < 0)
 		{
-			free(temp_buffer);
-			if (bytes == -1)
-				return (NULL);
-			break ;
+			free_two(&temp_buf, &buffer);
+			return (0);
 		}
-		temp_buffer[bytes] = '\0';
-		new_buffer = ft_strjoin(buffer, temp_buffer);
-		free(temp_buffer);
-		free(buffer);
-		buffer = new_buffer;
+		temp_buf[bytes] = '\0';
+		new_buf = ft_strjoin(buffer, temp_buf);
+		free_two(&temp_buf, &buffer);
+		buffer = new_buf;
 		if (!buffer)
 			return (0);
 	}
 	return (buffer);
 }
 
-static char	*update_buffer(char *buffer, char **line)
+char	*update_buffer(char *buffer, char **line)
 {
 	char	*next_line_pos;
 	char	*new_buffer;
 
-	if (buffer[0] == '\0')
+	if (!buffer || buffer[0] == '\0')
 	{
 		free(buffer);
-		*line = NULL;
 		return (NULL);
 	}
 	next_line_pos = ft_strchr(buffer, '\n');
@@ -69,13 +79,13 @@ static char	*update_buffer(char *buffer, char **line)
 	{
 		*line = ft_strdup(buffer);
 		free(buffer);
-		return (0);
+		return (NULL);
 	}
 	*line = ft_substr(buffer, 0, next_line_pos - buffer + 1);
 	if (ft_strlen(next_line_pos + 1) == 0)
 	{
 		free(buffer);
-		return (0);
+		return (NULL);
 	}
 	new_buffer = ft_strdup(next_line_pos + 1);
 	free(buffer);
@@ -84,54 +94,54 @@ static char	*update_buffer(char *buffer, char **line)
 
 char	*get_next_line(int fd)
 {
-	static char	*buffer;
+	static char	*main_buf;
 	char		*line;
 
+	line = NULL;
 	if (fd < 0 || BUFFER_SIZE <= 0)
-		return (0);
-	if (!buffer)
+		return (NULL);
+	if (!main_buf)
 	{
-		buffer = ft_strdup("");
-		if (!buffer)
+		main_buf = ft_strdup("");
+		if (!main_buf)
 			return (0);
 	}
-	buffer = read_file(buffer, fd);
-	if (!buffer)
-	{
-		free(buffer);
-		return (0);
-	}
-	buffer = update_buffer(buffer, &line);
-	if (!line)
+	main_buf = read_file(main_buf, fd);
+	if (!main_buf)
 		return (NULL);
+	main_buf = update_buffer(main_buf, &line);
+	if (!main_buf)
+		main_buf = NULL;
 	return (line);
 }
 
-// # include <fcntl.h>
+// #include <fcntl.h>
 
-// int	main(void)
+// int	main(int argc, char *argv[])
 // {
-// 	const char	*path;
-// 	char		*line;
-// 	int			fd;
+// 	char	*linha;
+// 	int		fd;
 
-// 	path = "gnl1.txt";
-// 	fd = open(path, O_RDONLY);
-// 	line = get_next_line(fd);
-// 	printf("Line 1:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 2:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 3:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 4:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 5:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 6:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 7:%s", line);
-// 	line = get_next_line(fd);
-// 	printf("Line 8:%s", line);
-// 	close(fd);
+// 	if (argc != 2)
+// 	{
+// 		printf("Use: %s <arquivo>\n", argv[0]);
+// 		return (1);
+// 	}
+
+// 	fd = open(argv[1], O_RDONLY);
+// 	if (fd < 0)
+// 	{
+// 		printf("erro ao abrir arquivo");
+// 		return (1);
+// 	}
+
+// 	int	i = 0;
+// 	while (i < 9)
+// 	{
+// 		linha = get_next_line(fd);
+// 		printf("\nmain_line:\t%s", linha);
+// 		i++;
+// 	}
+// 	// linha = get_next_line(fd);
+// 	// printf("%s", linha);
 // }
